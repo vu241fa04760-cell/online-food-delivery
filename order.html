@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Online Food Order</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .order-box {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: slideInUp 0.6s ease;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h2 {
+            text-align: center;
+            color: #ff6b35;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .cart-items {
+            margin: 25px 0;
+            border-top: 2px solid #eee;
+            padding-top: 25px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f0f0f0;
+            transition: all 0.3s ease;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .cart-item:hover {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding-left: 10px;
+            margin: 0 -10px;
+        }
+
+        .cart-item:nth-child(odd) {
+            animation-delay: 0.1s;
+        }
+
+        .cart-item:nth-child(even) {
+            animation-delay: 0.2s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .item-details {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .item-quantity {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .item-price {
+            font-weight: bold;
+            color: #ff6b35;
+            font-size: 1.1em;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 20px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        select, input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #ff6b35;
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+            transform: translateY(-2px);
+        }
+
+        button {
+            margin-top: 25px;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            color: white;
+            border: none;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-align: center;
+            animation: slideInDown 0.4s ease;
+        }
+
+        .result.success {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .result.error {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+        }
+
+        @keyframes slideInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .total {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: right;
+            margin: 25px 0;
+            color: #ff6b35;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            border: 2px solid #ffeaa7;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ff6b35;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-cart a {
+            color: #ff6b35;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .empty-cart a:hover {
+            text-decoration: underline;
+        }
+    </style>
+        }
+
+        button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            background-color: #ff6b35;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background-color: #f7931e;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-weight: bold;
+            color: green;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .total {
+            font-size: 18px;
+            font-weight: bold;
+            text-align: right;
+            margin: 20px 0;
+            color: #ff6b35;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="order-box">
+    <h2>🍔 Place Your Order</h2>
+
+    <div id="cart-items" class="cart-items">
+        <!-- Cart items will be loaded here -->
+    </div>
+
+    <div id="total" class="total">Total: ₹0</div>
+
+    <label>Delivery Address:</label>
+    <textarea id="address" placeholder="Enter your delivery address" rows="3"></textarea>
+
+    <label>Payment Method:</label>
+    <select id="paymentMethod">
+        <option value="cash">Cash on Delivery</option>
+        <option value="card">Credit/Debit Card</option>
+        <option value="upi">UPI</option>
+    </select>
+
+    <button onclick="placeOrder()">Place Order</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = 'login.html';
+    }
+
+    let cart = [];
+    let isPlacingOrder = false;
+
+    function formatRupee(n) { 
+        return '₹' + n.toLocaleString('en-IN'); 
+    }
+
+    async function loadCart() {
+        const container = document.getElementById('cart-items');
+        container.innerHTML = `
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading your cart...</p>
+            </div>
+        `;
+
+        try {
+            const response = await fetch('/api/cart', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (!response.ok) throw new Error('Failed to load cart');
+            
+            const cartData = await response.json();
+            cart = cartData.items || [];
+            renderOrderSummary();
+        } catch (error) {
+            console.error('Failed to load cart:', error);
+            showResult('Failed to load cart. Please refresh the page.', 'error');
+            container.innerHTML = '<p class="error" style="text-align: center; padding: 40px;">Failed to load cart items.</p>';
+        }
+    }
+
+    function renderOrderSummary() {
+        const container = document.getElementById('cart-items');
+        container.innerHTML = '';
+
+        if (cart.length === 0) {
+            container.innerHTML = `
+                <div class="empty-cart">
+                    <p>🍽️ Your cart is empty</p>
+                    <p><a href="foodcart.html">Browse our delicious menu</a></p>
+                </div>
+            `;
+            document.getElementById('total').textContent = 'Total: ₹0';
+            return;
+        }
+
+        cart.forEach((item, index) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'cart-item';
+            itemDiv.style.animationDelay = `${index * 0.1}s`;
+            itemDiv.innerHTML = `
+                <div class="item-details">
+                    <div class="item-name">${item.foodItem.name}</div>
+                    <div class="item-quantity">Quantity: ${item.quantity} × ${formatRupee(item.foodItem.price)}</div>
+                </div>
+                <div class="item-price">${formatRupee(item.foodItem.price * item.quantity)}</div>
+            `;
+            container.appendChild(itemDiv);
+        });
+
+        const total = cart.reduce((sum, item) => sum + (item.foodItem.price * item.quantity), 0);
+        document.getElementById('total').textContent = `Total: ${formatRupee(total)}`;
+    }
+
+    function showResult(message, type) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.textContent = message;
+        resultDiv.className = `result ${type}`;
+        
+        // Auto-hide error messages after 5 seconds
+        if (type === 'error') {
+            setTimeout(() => {
+                resultDiv.style.display = 'none';
+            }, 5000);
+        }
+    }
+
+    async function placeOrder() {
+        if (isPlacingOrder) return;
+
+        const address = document.getElementById('address').value.trim();
+        const paymentMethod = document.getElementById('paymentMethod').value;
+        const button = document.querySelector('button');
+
+        // Validation with visual feedback
+        if (!address) {
+            document.getElementById('address').focus();
+            document.getElementById('address').style.borderColor = '#dc3545';
+            showResult('⚠️ Please enter your delivery address.', 'error');
+            setTimeout(() => document.getElementById('address').style.borderColor = '#ddd', 3000);
+            return;
+        }
+
+        if (cart.length === 0) {
+            showResult('🛒 Your cart is empty. Add some items first!', 'error');
+            return;
+        }
+
+        // Set loading state
+        isPlacingOrder = true;
+        const originalText = button.textContent;
+        button.textContent = '🍳 Placing your order...';
+        button.disabled = true;
+        button.style.background = '#ccc';
+
+        try {
+            const items = cart.map(item => ({
+                foodItem: item.foodItem._id,
+                quantity: item.quantity,
+                price: item.foodItem.price
+            }));
+
+            const response = await fetch('/api/orders', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ 
+                    items, 
+                    deliveryAddress: address, 
+                    paymentMethod 
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                showResult('🎉 Order placed successfully! Redirecting to order history...', 'success');
+                
+                // Success animation
+                button.style.background = 'linear-gradient(135deg, #28a745, #20c997)';
+                button.textContent = '✅ Order Placed!';
+                
+                // Clear cart display
+                document.getElementById('cart-items').innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #28a745;">
+                        <p>🎊 Your order has been placed successfully!</p>
+                        <p>Redirecting to order history...</p>
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    window.location.href = 'orderhistory.html';
+                }, 3000);
+            } else {
+                throw new Error(data.message || 'Failed to place order');
+            }
+        } catch (error) {
+            console.error('Order placement error:', error);
+            showResult(`❌ ${error.message}`, 'error');
+            
+            // Reset button
+            button.textContent = originalText;
+            button.disabled = false;
+            button.style.background = 'linear-gradient(135deg, #ff6b35, #f7931e)';
+        } finally {
+            isPlacingOrder = false;
+        }
+    }
+
+    // Add input validation feedback
+    document.getElementById('address').addEventListener('input', function() {
+        if (this.value.trim()) {
+            this.style.borderColor = '#28a745';
+        } else {
+            this.style.borderColor = '#ddd';
+        }
+    });
+
+    // Load cart when page loads
+    document.addEventListener('DOMContentLoaded', loadCart);
+</script>
+</body>
+</html>

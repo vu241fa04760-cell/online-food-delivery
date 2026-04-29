@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment | Food Ordering System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      background: #a984bd;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 420px;
+      margin: 40px auto;
+      background: #77dae0;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      padding: 25px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .order-summary {
+      background: #ece7e7;
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+
+    .order-summary p {
+      margin: 6px 0;
+      font-size: 14px;
+    }
+
+    .order-summary strong {
+      color: #000;
+    }
+
+    .order-items {
+      background: #fff;
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .order-items h4 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+    }
+
+    .item-row:last-child {
+      border-bottom: none;
+    }
+
+    .item-name {
+      flex: 1;
+      font-weight: 500;
+    }
+
+    .item-details {
+      text-align: right;
+      color: #f2ecec;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      margin-top: 10px;
+      border-top: 2px solid #ff6b35;
+      font-weight: bold;
+      color: #ff6b35;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 5px;
+      font-size: 14px;
+      color: #444;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #e7e1e1;
+      font-size: 14px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row input {
+      flex: 1;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: #ff6b35;
+      color: rgb(2, 1, 1);
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #e85b28;
+    }
+
+    .card-wrapper {
+      perspective: 1000px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 350px;
+      height: 200px;
+      margin: 0 auto;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 10px;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-face.back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .chip {
+      width: 50px;
+      height: 40px;
+      background: #ffd700;
+      border-radius: 5px;
+    }
+
+    .card-number {
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    .card-name {
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .card-expiry {
+      font-size: 14px;
+      text-align: right;
+    }
+
+    .magstripe {
+      height: 40px;
+      background: #000;
+      margin-bottom: 20px;
+    }
+
+    .card-cvv {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      font-size: 14px;
+      background: white;
+      color: black;
+      padding: 5px 10px;
+      border-radius: 3px;
+    }
+
+    .success {
+      margin-top: 15px;
+      color: green;
+      text-align: center;
+      font-weight: bold;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Payment Details</h2>
+    <div class="card-wrapper" id="cardWrapper">
+      <div class="card" id="card">
+        <div class="card-face front">
+          <div class="card-row">
+            <div class="chip"></div>
+            <div class="card-number" id="cardNumberDisplay">•••• •••• •••• ••••</div>
+          </div>
+          
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="card-name" id="cardNameDisplay">FULL NAME</div>
+            </div>
+            <div>
+              <div class="card-expiry" id="cardExpiryDisplay">MM/YY</div>
+            </div>
+          </div>
+        </div>
+        <div class="card-face back">
+          <div class="magstripe"></div>
+          <div class="card-cvv" id="cardCvvDisplay">***</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="order-items">
+      <h4>Your Order Details</h4>
+      <div id="orderDetails">
+        <div class="item-row">
+          <div class="item-name">No items ordered</div>
+        </div>
+      </div>
+      <div class="total-row">
+        <span>Total:</span>
+        <span id="totalAmount">₹0</span>
+      </div>
+    </div>
+    
+    <label for="paymentMethod">Payment Method</label>
+    <select id="paymentMethod">
+      <option value="">-- Select --</option>
+      <option value="card">Debit / Credit Card</option>
+      <option value="upi">UPI</option>
+      <option value="cod">Cash on Delivery</option>
+    </select>
+
+    <div id="cardDetails">
+      <label>Cardholder Name</label>
+      <input type="text" id="cardName" placeholder="John Doe" />
+      <label>Card Number</label>
+      <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" />
+
+      <div class="row">
+        <div>
+          <label>Expiry</label>
+          <input type="text" id="expiry" placeholder="MM/YY" maxlength="5" />
+        </div>
+        <div>
+          <label>CVV</label>
+          <input type="text" id="cvv" placeholder="123" maxlength="3" />
+        </div>
+      </div>
+    </div>
+
+    <div id="upiDetails" style="display:none;">
+      <label>UPI ID</label>
+      <input type="text" id="upiId" placeholder="name@upi" />
+    </div>
+
+    <label for="deliveryAddress">Delivery Address</label>
+    <textarea id="deliveryAddress" placeholder="Enter your delivery address" rows="3" style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #e7e1e1; font-size: 14px; resize: vertical;"></textarea>
+
+    <button onclick="makePayment()">Pay Now</button>
+    <div style="margin-bottom: 15px;">
+      <a href="home2.html" style="text-decoration:none;"><button type="button" style="width:100%;background:#e85b28;">Back to home</button></a>
+    </div>
+    <div style="margin-bottom: 15px;">
+      <a href="menu2.html" style="text-decoration:none;"><button type="button" style="width:100%;background:#e85b28;">Go to Cart</button></a>
+    </div>
+    <div style="margin-bottom: 15px;">
+      <a href="myprofile.html" style="text-decoration:none;"><button type="button" style="width:100%;background:#e85b28;">My Profile</button></a>
+    </div>
+
+    <div class="success" id="successMsg">
+      Payment Successful! 🎉 Order Confirmed.
+    </div>
+  </div>
+
+  <script>
+    // Check authentication
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = 'login.html';
+    }
+
+    let cart = [];
+
+    function formatRupee(n) {
+      return '₹' + n;
+    }
+
+    // Load cart from backend
+    async function loadCart() {
+        try {
+            const response = await fetch('/api/cart', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const cartData = await response.json();
+            cart = cartData.items || [];
+            displayOrderDetails();
+        } catch (error) {
+            console.error('Failed to load cart:', error);
+            alert('Failed to load cart. Please try again.');
+        }
+    }
+
+    function displayOrderDetails() {
+      const orderDetailsDiv = document.getElementById('orderDetails');
+      const totalAmountSpan = document.getElementById('totalAmount');
+      
+      if (!cart || cart.length === 0) {
+        orderDetailsDiv.innerHTML = '<div class="item-row"><div class="item-name">No items in cart</div></div>';
+        totalAmountSpan.textContent = formatRupee(0);
+        return;
+      }
+
+      let html = '';
+      let total = 0;
+
+      cart.forEach(item => {
+        const itemTotal = item.foodItem.price * item.quantity;
+        total += itemTotal;
+        html += `
+          <div class="item-row">
+            <div class="item-name">${item.foodItem.name}</div>
+            <div class="item-details">${item.quantity} x ${formatRupee(item.foodItem.price)} = ${formatRupee(itemTotal)}</div>
+          </div>
+        `;
+      });
+
+      orderDetailsDiv.innerHTML = html;
+      totalAmountSpan.textContent = formatRupee(total);
+    }
+
+    // Load cart on page load
+    loadCart();
+
+    (function(){
+      const paymentMethod = document.getElementById("paymentMethod");
+      const cardDetails = document.getElementById("cardDetails");
+      const upiDetails = document.getElementById("upiDetails");
+      const cardWrapper = document.getElementById('cardWrapper');
+      const cardEl = document.getElementById('card');
+
+      const cardNumberInput = document.getElementById('cardNumber');
+      const cardNameInput = document.getElementById('cardName');
+      const expiryInput = document.getElementById('expiry');
+      const cvvInput = document.getElementById('cvv');
+
+      const cardNumberDisplay = document.getElementById('cardNumberDisplay');
+      const cardNameDisplay = document.getElementById('cardNameDisplay');
+      const cardExpiryDisplay = document.getElementById('cardExpiryDisplay');
+      const cardCvvDisplay = document.getElementById('cardCvvDisplay');
+
+      function maskCardNumber(value){
+        // simple grouping: remove non-digits and insert spaces every 4
+        const digits = value.replace(/\D/g,'').slice(0,16);
+        return digits.replace(/(.{4})/g,'$1 ').trim() || '•••• •••• •••• ••••';
+      }
+
+      function formatExpiry(value){
+        const v = value.replace(/[^0-9]/g,'').slice(0,4);
+        if(v.length>=3) return v.slice(0,2) + '/' + v.slice(2);
+        if(v.length>=1 && v.length<=2) return v;
+        return 'MM/YY';
+      }
+
+      paymentMethod.addEventListener('change', ()=>{
+        cardDetails.style.display = 'none';
+        upiDetails.style.display = 'none';
+        cardWrapper.style.display = 'none';
+        if(paymentMethod.value==='card'){
+          cardDetails.style.display = 'block';
+          cardWrapper.style.display = 'block';
+        } else if(paymentMethod.value==='upi'){
+          upiDetails.style.display = 'block';
+        }
+      });
+
+      // live update handlers
+      cardNumberInput.addEventListener('input', e=>{
+        const formatted = maskCardNumber(e.target.value);
+        cardNumberDisplay.textContent = formatted;
+        // keep input spaced too
+        e.target.value = formatted;
+      });
+
+      cardNameInput.addEventListener('input', e=>{
+        cardNameDisplay.textContent = e.target.value.toUpperCase() || 'FULL NAME';
+      });
+
+      expiryInput.addEventListener('input', e=>{
+        const val = formatExpiry(e.target.value);
+        expiryInput.value = val;
+        cardExpiryDisplay.textContent = val || 'MM/YY';
+      });
+
+      cvvInput.addEventListener('input', e=>{
+        cardCvvDisplay.textContent = e.target.value.replace(/\D/g,'') || '***';
+      });
+
+      // tilt effect
+      cardWrapper.addEventListener('mousemove', (ev)=>{
+        const pos = cardWrapper.getBoundingClientRect();
+        const x = ev.clientX - pos.left - pos.width/2;
+        const y = ev.clientY - pos.top - pos.height/2;
+        const rotY = (x / pos.width) * 18; // left-right
+        const rotX = -(y / pos.height) * 12; // up-down
+        cardEl.style.transform = `rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+      });
+
+      cardWrapper.addEventListener('mouseleave', ()=>{
+        cardEl.style.transform = '';
+      });
+
+      // flip on CVV focus
+      cvvInput.addEventListener('focus', ()=> cardEl.classList.add('is-flipped'));
+      cvvInput.addEventListener('blur', ()=> cardEl.classList.remove('is-flipped'));
+
+      // initial hide/show based on default
+      if(paymentMethod.value==='card'){
+        cardDetails.style.display = 'block';
+        cardWrapper.style.display = 'block';
+      }
+
+      // keep existing makePayment but with small validation
+      window.makePayment = async function(){
+        if (paymentMethod.value === "") {
+          alert("Please select a payment method");
+          return;
+        }
+
+        const deliveryAddress = document.getElementById('deliveryAddress').value.trim();
+        if (!deliveryAddress) {
+          alert("Please enter delivery address");
+          return;
+        }
+
+        if(paymentMethod.value==='card'){
+          if(!cardNumberInput.value.replace(/\D/g,'') || !cardNameInput.value || !cvvInput.value){
+            alert('Please enter card number, name, and CVV');
+            return;
+          }
+        }
+
+        if(paymentMethod.value==='upi'){
+          if(!document.getElementById('upiId').value.trim()){
+            alert('Please enter UPI ID');
+            return;
+          }
+        }
+
+        try {
+          // Transform cart items to match backend expectation
+          const transformedItems = cart.map(item => ({
+            foodItem: item.foodItem._id,
+            quantity: item.quantity,
+            price: item.foodItem.price
+          }));
+
+          const response = await fetch('/api/orders', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              items: transformedItems,
+              deliveryAddress: deliveryAddress,
+              paymentMethod: paymentMethod.value
+            })
+          });
+
+          if (!response.ok) {
+            throw new Error('Failed to create order');
+          }
+
+          const order = await response.json();
+          console.log('Order created:', order);
+
+          // Clear cart by reloading (backend already cleared it)
+          cart = [];
+          displayOrderDetails();
+
+          document.getElementById("successMsg").style.display = "block";
+          
+          // Redirect to order history after a delay
+          setTimeout(() => {
+            window.location.href = 'orderhistory.html';
+          }, 2000);
+
+        } catch (error) {
+          console.error('Payment error:', error);
+          alert('Failed to process payment. Please try again.');
+        }
+      }
+    })();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Order - My Profile</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      padding: 20px;
+      text-align: center;
+      color: white;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+      z-index: 100;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      margin: 0;
+    }
+
+    nav {
+      margin-top: 10px;
+    }
+
+    nav a {
+      color: white;
+      margin: 0 12px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    nav a:hover {
+      color: #ffd700;
+    }
+
+    main {
+      margin-top: 160px;
+    }
+
+    .profile-card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+      padding: 40px;
+      animation: slideInUp 0.6s ease;
+    }
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      text-align: center;
+      font-size: 1.8em;
+    }
+
+    .profile-row {
+      margin-bottom: 16px;
+      padding: 15px;
+      background: #f8f9ff;
+      border-left: 4px solid #667eea;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .profile-row:hover {
+      transform: translateX(5px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+    }
+
+    .profile-row:nth-child(1) { animation-delay: 0.1s; }
+    .profile-row:nth-child(2) { animation-delay: 0.2s; }
+    .profile-row:nth-child(3) { animation-delay: 0.3s; }
+    .profile-row:nth-child(4) { animation-delay: 0.4s; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .profile-row strong {
+      display: inline-block;
+      width: 100px;
+      color: #667eea;
+      font-weight: 700;
+    }
+
+    .profile-row span {
+      color: #333;
+      word-break: break-word;
+    }
+
+    .actions {
+      margin-top: 24px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .actions button {
+      flex: 1;
+      min-width: 120px;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 600;
+      box-shadow: 0 5px 15px rgba(245, 87, 108, 0.3);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .actions button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(245, 87, 108, 0.4);
+    }
+
+    .actions button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .actions button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .actions button::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    .actions button:active::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .actions button.secondary {
+      background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .actions button.secondary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #7f8c8d, #95a5a6);
+    }
+
+    .nav-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .nav-buttons button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-buttons button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .nav-buttons button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .nav-buttons button:hover::before {
+      left: 100%;
+    }
+
+    .btn-payment {
+      background: linear-gradient(135deg, #0c9bd8 0%, #087ca7 100%);
+    }
+
+    .btn-menu {
+      background: linear-gradient(135deg, #0d10e4 0%, #0a0ba0 100%);
+    }
+
+    .btn-history {
+      background: linear-gradient(135deg, #0c9bd8 0%, #087ca7 100%);
+    }
+
+    .btn-home {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    }
+
+    form {
+      animation: slideInUp 0.4s ease;
+    }
+
+    form input,
+    form label {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    form input {
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+
+    form input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      transform: translateY(-2px);
+    }
+
+    form input.error {
+      border-color: #dc3545;
+      box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 20px;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      z-index: 1000;
+      animation: slideInRight 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      max-width: 300px;
+    }
+
+    .notification.success {
+      background: linear-gradient(135deg, #28a745, #20c997);
+    }
+
+    .notification.error {
+      background: linear-gradient(135deg, #dc3545, #c82333);
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .nav-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .nav-buttons button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .nav-buttons button:hover {
+      opacity: 0.9;
+    }
+
+    .btn-payment {
+      background: linear-gradient(135deg, #0c9bd8 0%, #087ca7 100%);
+    }
+
+    .btn-menu {
+      background: linear-gradient(135deg, #0d10e4 0%, #0a0ba0 100%);
+    }
+
+    .btn-history {
+      background: linear-gradient(135deg, #0c9bd8 0%, #087ca7 100%);
+    }
+
+    .btn-home {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    }
+
+    form input,
+    form label {
+      display: block;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    form input {
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    form input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    hr {
+      margin: 20px 0;
+      border: none;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #667eea, transparent);
+    }
+
+    @media(max-width: 720px) {
+      .nav-buttons {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+      .profile-card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My Profile</h1>
+    <nav>
+      <a href="foodcart.html"></a>
+
+    </nav>
+  </header>
+
+  <main class="profile-card" role="main">
+    <h2>Profile</h2>
+
+    <div id="profileView" style="display:none">
+      <div class="profile-row"><strong>Name:</strong><span id="pf-name">—</span></div>
+      <div class="profile-row"><strong>Email:</strong><span id="pf-email">—</span></div>
+      <div class="profile-row"><strong>Phone:</strong><span id="pf-phone">—</span></div>
+      <div class="profile-row"><strong>Address:</strong><span id="pf-address">—</span></div>
+      <div class="actions">
+        <button id="editBtn">Edit</button>
+        <button id="logoutBtn" class="secondary">Logout</button>
+      </div>
+    </div>
+
+    <div class="nav-buttons" id="navButtons">
+      <a href="payment.html" style="text-decoration:none;"><button class="btn-payment">💳 Payment</button></a>
+      <a href="menu2.html" style="text-decoration:none;"><button class="btn-menu">🍽️ Menu</button></a>
+      <a href="orderhistory.html" style="text-decoration:none;"><button class="btn-history">📜 History</button></a>
+      <a href="home2.html" style="text-decoration:none;"><button class="btn-home">🏠 Home</button></a>
+    </div>
+
+    <form id="editForm" style="display:none" autocomplete="off">
+      <label><strong>Name</strong><input id="editName" type="text" placeholder="Full name" /></label>
+      <label><strong>Email</strong><input id="editEmail" type="email" placeholder="email@example.com" /></label>
+      <label><strong>Phone</strong><input id="editPhone" type="tel" placeholder="+1 555 555 5555" /></label>
+      <label><strong>Address</strong><input id="editAddress" type="text" placeholder="Street, City" /></label>
+      <div class="actions">
+        <button type="submit">Save</button>
+        <button id="cancelEdit" type="button" class="secondary">Cancel</button>
+      </div>
+    </form>
+
+    <hr>
+  </main>
+
+
+<script>
+  const profileView = document.getElementById('profileView');
+  const editForm = document.getElementById('editForm');
+  const pfName = document.getElementById('pf-name');
+  const pfEmail = document.getElementById('pf-email');
+  const pfPhone = document.getElementById('pf-phone');
+  const pfAddress = document.getElementById('pf-address');
+
+  const editName = document.getElementById('editName');
+  const editEmail = document.getElementById('editEmail');
+  const editPhone = document.getElementById('editPhone');
+  const editAddress = document.getElementById('editAddress');
+
+  const editBtn = document.getElementById('editBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const cancelEdit = document.getElementById('cancelEdit');
+
+  const token = localStorage.getItem('token');
+  let isLoading = false;
+  let isSaving = false;
+
+  // Notification system
+  function showNotification(message, type = 'info') {
+    // Remove existing notification
+    const existing = document.querySelector('.notification');
+    if (existing) existing.remove();
+
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.textContent = message;
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+      notification.style.animation = 'slideOutRight 0.3s ease';
+      setTimeout(() => notification.remove(), 300);
+    }, 3000);
+  }
+
+  // Add slideOutRight animation
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes slideOutRight {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  async function fetchProfile() {
+    if (!token) {
+      window.location.href = 'login.html';
+      return;
+    }
+
+    // Show loading state
+    const main = document.querySelector('main');
+    main.innerHTML = `
+      <div class="loading">
+        <div class="spinner"></div>
+        <p>Loading your profile...</p>
+      </div>
+    `;
+
+    try {
+      const res = await fetch('/api/profile', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('token');
+          window.location.href = 'login.html';
+          return;
+        }
+        throw new Error('Failed to load profile');
+      }
+
+      const user = await res.json();
+      renderProfile(user);
+    } catch (err) {
+      console.error(err);
+      showNotification('❌ Unable to load profile. Please try logging in again.', 'error');
+      setTimeout(() => {
+        window.location.href = 'login.html';
+      }, 3000);
+    }
+  }
+
+  function renderProfile(user) {
+    document.querySelector('main').innerHTML = `
+      <h2>Profile</h2>
+
+      <div id="profileView">
+        <div class="profile-row"><strong>Name:</strong><span id="pf-name">${user.name || '—'}</span></div>
+        <div class="profile-row"><strong>Email:</strong><span id="pf-email">${user.email || '—'}</span></div>
+        <div class="profile-row"><strong>Phone:</strong><span id="pf-phone">${user.phone || '—'}</span></div>
+        <div class="profile-row"><strong>Address:</strong><span id="pf-address">${user.address || '—'}</span></div>
+        <div class="actions">
+          <button id="editBtn">✏️ Edit Profile</button>
+          <button id="logoutBtn" class="secondary">🚪 Logout</button>
+        </div>
+      </div>
+
+      <div class="nav-buttons" id="navButtons">
+        <a href="payment.html" style="text-decoration:none;"><button class="btn-payment">💳 Payment</button></a>
+        <a href="menu2.html" style="text-decoration:none;"><button class="btn-menu">🍽️ Menu</button></a>
+        <a href="orderhistory.html" style="text-decoration:none;"><button class="btn-history">📜 History</button></a>
+        <a href="home2.html" style="text-decoration:none;"><button class="btn-home">🏠 Home</button></a>
+      </div>
+
+      <form id="editForm" style="display:none" autocomplete="off">
+        <label><strong>Name</strong><input id="editName" type="text" placeholder="Full name" /></label>
+        <label><strong>Email</strong><input id="editEmail" type="email" placeholder="email@example.com" /></label>
+        <label><strong>Phone</strong><input id="editPhone" type="tel" placeholder="+1 555 555 5555" /></label>
+        <label><strong>Address</strong><input id="editAddress" type="text" placeholder="Street, City" /></label>
+        <div class="actions">
+          <button type="submit" id="saveBtn">💾 Save Changes</button>
+          <button id="cancelEdit" type="button" class="secondary">❌ Cancel</button>
+        </div>
+      </form>
+
+      <hr>
+    `;
+
+    // Re-attach event listeners
+    attachEventListeners(user);
+  }
+
+  function attachEventListeners(user) {
+    const profileView = document.getElementById('profileView');
+    const editForm = document.getElementById('editForm');
+    const editBtn = document.getElementById('editBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const cancelEdit = document.getElementById('cancelEdit');
+    const saveBtn = document.getElementById('saveBtn');
+
+    editBtn && editBtn.addEventListener('click', () => {
+      document.getElementById('editName').value = user.name || '';
+      document.getElementById('editEmail').value = user.email || '';
+      document.getElementById('editPhone').value = user.phone || '';
+      document.getElementById('editAddress').value = user.address || '';
+      profileView.style.display = 'none';
+      editForm.style.display = 'block';
+      document.getElementById('navButtons').style.display = 'none';
+    });
+
+    editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (isSaving) return;
+
+      // Clear previous errors
+      document.querySelectorAll('input').forEach(input => input.classList.remove('error'));
+
+      const updatePayload = {
+        name: document.getElementById('editName').value.trim(),
+        email: document.getElementById('editEmail').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        address: document.getElementById('editAddress').value.trim(),
+      };
+
+      // Basic validation
+      let hasError = false;
+      if (!updatePayload.name) {
+        document.getElementById('editName').classList.add('error');
+        hasError = true;
+      }
+      if (!updatePayload.email || !/\S+@\S+\.\S+/.test(updatePayload.email)) {
+        document.getElementById('editEmail').classList.add('error');
+        hasError = true;
+      }
+
+      if (hasError) {
+        showNotification('⚠️ Please fill in all required fields correctly.', 'error');
+        return;
+      }
+
+      // Set saving state
+      isSaving = true;
+      const originalText = saveBtn.textContent;
+      saveBtn.textContent = 'Saving...';
+      saveBtn.disabled = true;
+      saveBtn.style.background = '#ccc';
+
+      try {
+        const res = await fetch('/api/profile', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(updatePayload),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.message || 'Profile update failed');
+        }
+
+        showNotification('✅ Profile updated successfully!', 'success');
+        await fetchProfile();
+      } catch (err) {
+        console.error(err);
+        showNotification(`❌ ${err.message || 'Update failed'}`, 'error');
+        saveBtn.textContent = originalText;
+        saveBtn.disabled = false;
+        saveBtn.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+      } finally {
+        isSaving = false;
+      }
+    });
+
+    cancelEdit.addEventListener('click', () => {
+      fetchProfile();
+    });
+
+    logoutBtn && logoutBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to logout?')) {
+        localStorage.removeItem('token');
+        showNotification('👋 Logged out successfully!', 'success');
+        setTimeout(() => {
+          window.location.href = 'login.html';
+        }, 1500);
+      }
+    });
+  }
+
+  // Load profile when page loads
+  document.addEventListener('DOMContentLoaded', fetchProfile);
+</script>

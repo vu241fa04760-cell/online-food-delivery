@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Order History</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            text-align: center;
+            color: #ff6b35;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin: 5px 0;
+            width: 100%;
+        }
+
+        button {
+            background-color: #ff6b35;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background-color: #f7931e;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #ff6b35;
+            color: white;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        .clear-btn {
+            background-color: red;
+            margin-top: 10px;
+        }
+
+        .orders-container {
+            margin-top: 20px;
+        }
+
+        .order-card {
+            background: #f9f9f9;
+            border: 2px solid #ff6b35;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        .order-card h3 {
+            color: #ff6b35;
+            margin-top: 0;
+            border-bottom: 2px solid #ff6b35;
+            padding-bottom: 10px;
+        }
+
+        .order-detail {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 16px;
+        }
+
+        .order-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .order-value {
+            color: #666;
+        }
+
+        .status-pending { color: #ff6b35; font-weight: bold; }
+        .status-confirmed { color: #f7931e; font-weight: bold; }
+        .status-preparing { color: #4a90e2; font-weight: bold; }
+        .status-ready { color: #7ed321; font-weight: bold; }
+        .status-delivered { color: #50c878; font-weight: bold; }
+
+        .no-orders {
+            text-align: center;
+            color: #999;
+            padding: 30px 0;
+            font-size: 18px;
+        }
+
+        .no-orders a {
+            color: #ff6b35;
+            text-decoration: none;
+        }
+
+        .no-orders a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📦 Order History</h2>
+
+    <div style="text-align: center; margin-bottom: 20px;">
+        <button onclick="loadOrders()" style="background-color: #4a90e2; margin-right: 10px;">🔄 Refresh Orders</button>
+        <a href="menu2.html" style="text-decoration: none;"><button style="background-color: #7ed321;">🍽️ Order More Food</button></a>
+    </div>
+
+    <div class="orders-container" id="ordersDisplay">
+        <div class="no-orders">Loading your orders...</div>
+    </div>
+
+    <div style="text-align: center; margin-top: 30px;">
+        <a href="home2.html" style="text-decoration:none; margin-right: 10px;"><button type="button" style="background:#e85b28;">🏠 Back to Home</button></a>
+        <a href="myprofile.html" style="text-decoration:none;"><button type="button" style="background:#e85b28;">👤 My Profile</button></a>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = 'login.html';
+    }
+
+    function formatRupee(n){ return '₹' + n; }
+
+    async function loadOrders() {
+        try {
+            const response = await fetch('/api/orders', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch orders');
+            }
+
+            const orders = await response.json();
+            displayOrders(orders);
+        } catch (error) {
+            console.error('Error loading orders:', error);
+            document.getElementById("ordersDisplay").innerHTML = '<div class="no-orders">Failed to load orders. Please try again.</div>';
+        }
+    }
+
+    function displayOrders(orders) {
+        const ordersDisplay = document.getElementById("ordersDisplay");
+        ordersDisplay.innerHTML = "";
+
+        if(orders.length === 0) {
+            ordersDisplay.innerHTML = '<div class="no-orders">No orders yet. <a href="menu2.html">Start ordering!</a></div>';
+            return;
+        }
+
+        orders.forEach(function(order, index) {
+            const orderCard = document.createElement("div");
+            orderCard.className = "order-card";
+
+            // Create items list with prices
+            const itemsList = order.items.map(item =>
+                `${item.foodItem.name} (${item.quantity}x ${formatRupee(item.price)})`
+            ).join(', ');
+
+            // Status styling
+            const statusClass = getStatusClass(order.status);
+            const statusText = order.status.charAt(0).toUpperCase() + order.status.slice(1);
+
+            orderCard.innerHTML = `
+                <h3>Order #${order._id.slice(-6)}</h3>
+                <div class="order-detail">
+                    <span class="order-label">📦 Items:</span>
+                    <span class="order-value">${itemsList}</span>
+                </div>
+                <div class="order-detail">
+                    <span class="order-label">💰 Total:</span>
+                    <span class="order-value">${formatRupee(order.totalAmount)}</span>
+                </div>
+                <div class="order-detail">
+                    <span class="order-label">📅 Date:</span>
+                    <span class="order-value">${new Date(order.orderDate).toLocaleString()}</span>
+                </div>
+                <div class="order-detail">
+                    <span class="order-label">📊 Status:</span>
+                    <span class="order-value status-${statusClass}">${statusText}</span>
+                </div>
+                <div class="order-detail">
+                    <span class="order-label">💳 Payment:</span>
+                    <span class="order-value">${order.paymentMethod ? order.paymentMethod.toUpperCase() : 'N/A'}</span>
+                </div>
+                <div class="order-detail">
+                    <span class="order-label">📍 Delivery Address:</span>
+                    <span class="order-value">${order.deliveryAddress}</span>
+                </div>
+            `;
+            ordersDisplay.appendChild(orderCard);
+        });
+    }
+
+    function getStatusClass(status) {
+        switch(status.toLowerCase()) {
+            case 'pending': return 'pending';
+            case 'confirmed': return 'confirmed';
+            case 'preparing': return 'preparing';
+            case 'ready': return 'ready';
+            case 'delivered': return 'delivered';
+            default: return 'default';
+        }
+    }
+
+    // Load orders when page loads
+    window.onload = loadOrders;
+</script>
+
+</body>
+</html>

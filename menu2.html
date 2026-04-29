@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Menu</title>
+    <style>
+        :root{--accent:#e85d04;--muted:#666}
+        body{font-family:Segoe UI, Arial, Helvetica, sans-serif;background:#8fa1c4;color:#222;margin:0;padding:20px}
+        .wrap{max-width:1100px;margin:0 auto}
+        header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+        header h1{margin:0;font-size:20px}
+        .intro{color:var(--muted);font-size:14px;margin-bottom:18px}
+
+        .menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+        .item{background:oklch(95.892% 0.00105 11.436);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(20,20,50,0.06);display:flex;flex-direction:column}
+        .item h3{margin:8px 0 6px;font-size:16px}
+        .desc{font-size:13px;color:var(--muted);margin-bottom:8px}
+        .price{font-weight:700;color:var(--accent);margin-bottom:8px}
+        .actions{margin-top:auto;display:flex;gap:8px}
+        .btn{background:var(--accent);color:#fff;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+        .btn.ghost{background:#edecec;color:var(--accent);border:1px solid rgba(232,93,4,0.12)}
+
+        .section-title{margin:18px 0 6px;color:#333;font-size:18px}
+
+        footer{margin-top:20px;color:var(--muted);font-size:13px}
+
+        @media(max-width:520px){header{flex-direction:column;align-items:flex-start} .intro{margin-top:8px}}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <h1>Daily Menu</h1>
+            <div class="intro">Freshly prepared. Tap an item to add to cart.</div>
+        </header>
+
+        <div class="menu" id="menu-container">
+            <!-- Menu items will be loaded here -->
+        </div>
+
+        <footer>
+            Total items: <span id="count">0</span>
+            <div style="margin-top:10px;">
+                <a href="menu2.html" style="text-decoration:none;"><button class="btn ghost">Go to Cart</button></a>
+                <a href="payment.html" style="text-decoration:none;"><button class="btn">Proceed to Payment</button></a>
+                <a href="orderhistory.html" style="text-decoration:none;"><button class="btn">View Order History</button></a>
+            </div>
+        </footer>
+    </div>
+
+        <style>
+            /* thumbs and cart */
+            .thumb{width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+            .page-row{display:grid;grid-template-columns:1fr 340px;gap:18px}
+            .cart-panel{background:#fff;border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(20,20,50,0.06);position:sticky;top:20px;height:fit-content}
+            .cart-list{max-height:300px;overflow:auto;margin-bottom:8px}
+            .cart-item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #eee}
+            .cart-item img{width:64px;height:48px;object-fit:cover;border-radius:6px}
+            .cart-meta{flex:1}
+            .qty-controls{display:flex;gap:6px;align-items:center}
+            .small-btn{background:#f1f3f5;border:0;padding:6px 8px;border-radius:6px;cursor:pointer}
+            .muted{color:var(--muted);font-size:13px}
+        </style>
+
+        <script>
+            // Check if user is logged in
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'login.html';
+            }
+
+            let cart = [];
+            let menuItems = [];
+
+            function formatRupee(n){ return '₹' + n; }
+
+            function makePlaceholder(text, w=600, h=400){
+                const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><rect width='100%' height='100%' fill='%23f7f7f7'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='Segoe UI, Arial' font-size='28'>${text}</text></svg>`;
+                return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+            }
+
+            // Load menu from backend
+            async function loadMenu() {
+                try {
+                    const response = await fetch('/api/menu');
+                    menuItems = await response.json();
+                    renderMenu();
+                } catch (error) {
+                    console.error('Failed to load menu:', error);
+                }
+            }
+
+            // Load cart from backend
+            async function loadCart() {
+                try {
+                    const response = await fetch('/api/cart', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const cartData = await response.json();
+                    cart = cartData.items || [];
+                    renderCart();
+                } catch (error) {
+                    console.error('Failed to load cart:', error);
+                }
+            }
+
+            function renderMenu() {
+                const container = document.getElementById('menu-container');
+                container.innerHTML = '';
+
+                menuItems.forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'item';
+                    const imageSrc = item.image || makePlaceholder(item.name);
+                    itemDiv.innerHTML = `
+                        <img class="thumb" src="${imageSrc}" alt="${item.name}">
+                        <h3>${item.name}</h3>
+                        <div class="desc">${item.description}</div>
+                        <div class="price">${formatRupee(item.price)}</div>
+                        <div class="actions">
+                            <button class="btn" onclick="addToCart('${item._id}')">Add to Cart</button>
+                        </div>
+                    `;
+                    container.appendChild(itemDiv);
+                });
+            }
+
+            async function addToCart(foodItemId) {
+                try {
+                    const response = await fetch('/api/cart/add', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ foodItemId, quantity: 1 })
+                    });
+                    if (response.ok) {
+                        await loadCart();
+                    }
+                } catch (error) {
+                    console.error('Failed to add to cart:', error);
+                }
+            }
+
+            function updateQty(foodItemId, delta){
+                const item = cart.find(i => i.foodItem._id === foodItemId);
+                if (!item) return;
+                const newQty = item.quantity + delta;
+                if (newQty <= 0) {
+                    removeFromCart(item._id);
+                } else {
+                    updateCartItem(item._id, newQty);
+                }
+            }
+
+            async function updateCartItem(cartItemId, quantity) {
+                // For simplicity, remove and re-add
+                await removeFromCart(cartItemId);
+                // Note: In a real app, you'd have an update endpoint
+            }
+
+            async function removeFromCart(cartItemId) {
+                try {
+                    await fetch(`/api/cart/remove/${cartItemId}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    await loadCart();
+                } catch (error) {
+                    console.error('Failed to remove from cart:', error);
+                }
+            }
+
+            function clearCart(){
+                // Clear all items
+                cart.forEach(item => removeFromCart(item._id));
+            }
+
+            function subtotal(){ return cart.reduce((s,i)=> s + i.foodItem.price * i.quantity, 0); }
+
+            function renderCart(){
+                document.getElementById('count').textContent = cart.reduce((s,i)=> s+i.quantity,0);
+                const list = document.getElementById('cart-list');
+                list.innerHTML = '';
+                if(cart.length === 0){
+                    list.innerHTML = '<div class="muted">Cart is empty</div>';
+                    document.getElementById('cart-subtotal').textContent = formatRupee(0);
+                    return;
+                }
+                cart.forEach(it => {
+                    const row = document.createElement('div'); row.className='cart-item';
+                    const imageSrc = it.foodItem.image || makePlaceholder(it.foodItem.name);
+                    row.innerHTML = `<img src="${imageSrc}" alt="${it.foodItem.name}"><div class="cart-meta"><b>${it.foodItem.name}</b><div class="muted">${formatRupee(it.foodItem.price)} x ${it.quantity} = ${formatRupee(it.foodItem.price*it.quantity)}</div></div>`;
+                    const controls = document.createElement('div'); controls.className='qty-controls';
+                    const minus = document.createElement('button'); minus.className='small-btn'; minus.textContent='−'; minus.onclick = ()=> updateQty(it.foodItem._id, -1);
+                    const plus = document.createElement('button'); plus.className='small-btn'; plus.textContent='+'; plus.onclick = ()=> updateQty(it.foodItem._id, 1);
+                    const rem = document.createElement('button'); rem.className='small-btn'; rem.textContent='Remove'; rem.onclick = ()=> removeFromCart(it._id);
+                    controls.appendChild(minus); controls.appendChild(plus); controls.appendChild(rem);
+                    row.appendChild(controls);
+                    list.appendChild(row);
+                });
+                document.getElementById('cart-subtotal').textContent = formatRupee(subtotal());
+            }
+
+            // DOM: inject cart panel
+            (function mountCartPanel(){
+                const panel = document.createElement('aside'); panel.className='cart-panel';
+                panel.innerHTML = `<h4>Your Cart</h4><div id='cart-list' class='cart-list'></div><div style='display:flex;justify-content:space-between;align-items:center;margin-top:8px'><strong>Subtotal</strong><div id='cart-subtotal'>₹0</div></div><div style='margin-top:10px;display:flex;gap:8px'><a href='order.html'><button class='btn'>Checkout</button></a><button class='btn ghost' id='clear'>Clear</button></div>`;
+                // place on the right of content
+                const wrap = document.querySelector('.wrap');
+                const row = document.createElement('div'); row.className='page-row';
+                const main = document.querySelector('.menu');
+                main.parentNode.replaceChild(row, main);
+                row.appendChild(main);
+                row.appendChild(panel);
+                document.getElementById('clear').onclick = clearCart;
+            })();
+
+            // Load data on page load
+            loadMenu();
+            loadCart();
+    
+        </script>
+
+        
+</body>
+</html>

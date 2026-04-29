@@ -1,0 +1,301 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Home - Food Cart</title>
+  <style>
+    :root{--primary:#5800d4;--muted:#666;--card:#fff}
+    body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f3f4f6;color:#111}
+    .wrap{max-width:1000px;margin:0 auto;padding:20px}
+    header{background:linear-gradient(90deg,var(--primary),#005ea2);color:#fff;padding:18px}
+    nav{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    nav a{color:#fff;text-decoration:none;padding:6px 10px;border-radius:6px}
+    nav a:hover{background:rgba(255,255,255,0.1)}
+    .hero{padding:30px 0}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+    .card img{transition:opacity 0.3s ease,transform 0.2s ease;cursor:pointer}
+    .card img:hover{transform:scale(1.05);box-shadow:0 4px 8px rgba(0,0,0,0.2)}
+    .card{background:#fff;padding:16px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.08);transition:transform 0.2s,box-shadow 0.2s}
+    .card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+    .card h3{margin:0 0 8px}
+    .card p{margin:8px 0;color:var(--muted);line-height:1.4}
+    .card .price{font-weight:700;color:var(--primary);margin:8px 0;font-size:18px}
+    .btn{background:var(--primary);color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;transition:background 0.2s}
+    .btn:hover{background:#005ea2}
+    .image-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:1000;justify-content:center;align-items:center}
+    .image-modal.show{display:flex}
+    .image-modal img{max-width:90%;max-height:90%;object-fit:contain;border-radius:8px}
+    .image-modal .close{position:absolute;top:20px;right:20px;color:white;font-size:30px;cursor:pointer;background:none;border:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Food Cart Home</h1>
+      <nav>
+        <a href="menu2.html">Menu</a>
+        <a href="payment.html">Payment</a>
+        <a href="myprofile.html">Profile</a>
+        <a href="orderhistory.html">Orders</a>
+        <a href="#" onclick="logout()" style="color: #ff6b35;">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h2>Welcome to Food Cart! 🍽️</h2>
+      <p>Discover delicious food items and place your order with ease.</p>
+      <div class="status" id="statusMsg">Loading menu...</div>
+      <div style="margin-top: 20px;">
+        <a href="menu2.html"><button class="btn" style="margin-right: 10px;">🍕 View Full Menu</button></a>
+        <a href="orderhistory.html"><button class="btn" style="background: #28a745;">📦 My Orders</button></a>
+      </div>
+    </section>
+
+    <section class="cards" id="menuContainer"></section>
+  </main>
+
+  <!-- Image Modal -->
+  <div id="imageModal" class="image-modal">
+    <button class="close" onclick="closeImageModal()">&times;</button>
+    <img id="modalImage" src="" alt="">
+  </div>
+
+  <footer style="background: var(--primary); color: white; padding: 20px; margin-top: 40px;">
+    <div class="wrap" style="text-align: center;">
+      <p>&copy; 2026 Food Cart. Fresh food delivered to your doorstep! 🍕🚚</p>
+      <div style="margin-top: 10px;">
+        <a href="menu2.html" style="color: white; text-decoration: none; margin: 0 10px;">Menu</a> |
+        <a href="orderhistory.html" style="color: white; text-decoration: none; margin: 0 10px;">Orders</a> |
+        <a href="myprofile.html" style="color: white; text-decoration: none; margin: 0 10px;">Profile</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Check authentication
+    const token = localStorage.getItem('token');
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+
+    let menuItems = [];
+    let cart = [];
+
+    function formatRupee(n) { return '₹' + n; }
+
+    function makePlaceholder(text, w = 300, h = 200) {
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><rect width='100%' height='100%' fill='%23f7f7f7'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='Segoe UI, Arial' font-size='24'>${text}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function createFoodImage(item) {
+      const img = document.createElement('img');
+      img.alt = item.name;
+      img.style.cssText = 'width: 100%; height: 150px; object-fit: cover; border-radius: 6px; margin-bottom: 12px; transition: opacity 0.3s ease; cursor: pointer;';
+      
+      // Set loading placeholder with animation
+      img.src = makePlaceholder('Loading...');
+      img.classList.add('image-loading');
+      img.style.opacity = '0.7';
+      
+      // Add click handler for modal
+      img.onclick = function() {
+        openImageModal(item.image || makePlaceholder(item.name), item.name);
+      };
+      
+      // Load actual image
+      const actualImage = new Image();
+      actualImage.onload = function() {
+        img.src = item.image;
+        img.classList.remove('image-loading');
+        img.style.opacity = '1';
+      };
+      actualImage.onerror = function() {
+        // If image fails to load, use a better placeholder
+        img.src = makePlaceholder(item.name);
+        img.classList.remove('image-loading');
+        img.style.opacity = '1';
+      };
+      actualImage.src = item.image;
+      
+      return img;
+    }
+
+    function openImageModal(imageSrc, altText) {
+      const modal = document.getElementById('imageModal');
+      const modalImg = document.getElementById('modalImage');
+      modalImg.src = imageSrc;
+      modalImg.alt = altText;
+      modal.classList.add('show');
+      
+      // Add keyboard and click outside support
+      modal.onclick = function(e) {
+        if (e.target === modal) {
+          closeImageModal();
+        }
+      };
+      
+      document.addEventListener('keydown', handleEscapeKey);
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById('imageModal');
+      modal.classList.remove('show');
+      document.removeEventListener('keydown', handleEscapeKey);
+    }
+
+    function handleEscapeKey(e) {
+      if (e.key === 'Escape') {
+        closeImageModal();
+      }
+    }
+
+    // Load menu from backend
+    async function loadMenu() {
+      try {
+        const response = await fetch('/api/menu');
+        if (!response.ok) throw new Error('Failed to load menu');
+        
+        menuItems = await response.json();
+        displayMenu();
+        updateStatus('Menu loaded successfully!');
+      } catch (error) {
+        console.error('Error loading menu:', error);
+        updateStatus('Failed to load menu. Please refresh the page.');
+      }
+    }
+
+    // Load cart from backend
+    async function loadCart() {
+      try {
+        const response = await fetch('/api/cart', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const cartData = await response.json();
+        cart = cartData.items || [];
+        updateCartCount();
+      } catch (error) {
+        console.error('Error loading cart:', error);
+      }
+    }
+
+    function displayMenu() {
+      const container = document.getElementById('menuContainer');
+      container.innerHTML = '';
+
+      if (menuItems.length === 0) {
+        container.innerHTML = '<div class="card"><h3>No items available</h3></div>';
+        return;
+      }
+
+      // Display only first 6 items on home page
+      const displayItems = menuItems.slice(0, 6);
+
+      displayItems.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        
+        // Create image element with loading and error handling
+        const img = createFoodImage(item);
+        
+        // Create card content
+        const content = document.createElement('div');
+        content.innerHTML = `
+          <h3>${item.name}</h3>
+          <p style="color: var(--muted); font-size: 14px; margin: 8px 0;">${item.description}</p>
+          <div class="price">${formatRupee(item.price)}</div>
+          <button class="btn" onclick="addToCart('${item._id}')">Add to Cart</button>
+        `;
+        
+        card.appendChild(img);
+        card.appendChild(content);
+        container.appendChild(card);
+      });
+
+      // Add "View More" card if there are more items
+      if (menuItems.length > 6) {
+        const moreCard = document.createElement('div');
+        moreCard.className = 'card';
+        
+        // Create a decorative image for the "more" card
+        const moreImg = document.createElement('div');
+        moreImg.style.cssText = 'width: 100%; height: 150px; background: linear-gradient(135deg, var(--primary), #005ea2); border-radius: 6px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 48px;';
+        moreImg.innerHTML = '🍽️';
+        
+        const moreContent = document.createElement('div');
+        moreContent.innerHTML = `
+          <h3>Explore More</h3>
+          <p style="color: var(--muted); font-size: 14px; margin: 8px 0;">Discover our full menu selection with ${menuItems.length - 6} more delicious items</p>
+          <a href="menu2.html" style="text-decoration: none;"><button class="btn" style="width: 100%; background: #28a745;">View Full Menu →</button></a>
+        `;
+        
+        moreCard.appendChild(moreImg);
+        moreCard.appendChild(moreContent);
+        container.appendChild(moreCard);
+      }
+    }
+
+    async function addToCart(foodItemId) {
+      try {
+        const response = await fetch('/api/cart/add', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ foodItemId, quantity: 1 })
+        });
+
+        if (response.ok) {
+          await loadCart();
+          updateStatus('Item added to cart! 🛒');
+          setTimeout(() => updateStatus(''), 3000);
+        } else {
+          updateStatus('Failed to add item to cart');
+        }
+      } catch (error) {
+        console.error('Error adding to cart:', error);
+        updateStatus('Error adding item to cart');
+      }
+    }
+
+    function updateCartCount() {
+      const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+      // Update navigation to show cart count
+      const nav = document.querySelector('nav');
+      let cartLink = nav.querySelector('.cart-link');
+      
+      if (!cartLink) {
+        cartLink = document.createElement('a');
+        cartLink.className = 'cart-link';
+        cartLink.href = 'menu2.html';
+        nav.appendChild(cartLink);
+      }
+      
+      cartLink.textContent = `Cart (${cartCount})`;
+      cartLink.style.background = cartCount > 0 ? '#28a745' : 'transparent';
+    }
+
+    function updateStatus(message) {
+      const statusEl = document.getElementById('statusMsg');
+      statusEl.textContent = message;
+      statusEl.style.display = message ? 'block' : 'none';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('currentUser');
+      window.location.href = 'login.html';
+    }
+
+    // Load data on page load
+    window.onload = function() {
+      loadMenu();
+      loadCart();
+    };
+  </script>
+</body>
+</html>
